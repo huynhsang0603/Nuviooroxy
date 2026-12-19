@@ -99,9 +99,11 @@ class BitrateAwareLoadControl(
     }
 
     private fun currentTargetBufferBytes(): Int {
-        val effectiveBudget = if (budgetBytesOverride >= 0L) budgetBytesOverride else budgetBytes
-        return effectiveBudget.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-    }
+    val effectiveBudget = if (budgetBytesOverride >= 0L) budgetBytesOverride else budgetBytes
+    val tvMaxCap = 24L * 1024L * 1024L
+    return effectiveBudget.coerceAtMost(tvMaxCap).toInt()
+}
+
 
     private fun applyBudgetToActiveLoadingStates() {
         runCatching {

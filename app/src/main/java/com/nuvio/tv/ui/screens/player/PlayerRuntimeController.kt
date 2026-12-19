@@ -250,22 +250,31 @@ class PlayerRuntimeController(
         get() = currentClearKeys != null && currentStreamMimeType == androidx.media3.common.MimeTypes.APPLICATION_M3U8
     internal var streamSubtitles: List<Subtitle> = emptyList()
 
-    init {
+        init {
         val initialPlaybackRequest = PlayerMediaSourceFactory.normalizePlaybackRequest(
             initialStreamUrl,
             PlayerMediaSourceFactory.parseHeaders(headersJson)
         )
-        currentStreamUrl = initialPlaybackRequest.url
+        val rawUrl = initialPlaybackRequest.url
+        val ref = initialPlaybackRequest.headers["Referer"]
+            ?: initialPlaybackRequest.headers["referer"]
+            ?: "https://vsmov.com"
+        currentStreamUrl = if (rawUrl.contains(".m3u8", ignoreCase = true)) {
+            LocalHlsPool.wrapUrl(rawUrl, ref)
+        } else {
+            rawUrl
+        }
         currentStreamMimeType = PlayerMediaSourceFactory.inferMimeType(
-            url = initialPlaybackRequest.url,
+            url = rawUrl,
             filename = currentFilename,
             responseHeaders = currentStreamResponseHeaders,
             declaredType = navigationArgs.streamType
         )
         currentHeaders = initialPlaybackRequest.headers
         streamSubtitles = StreamSidecarSubtitles.forUrl(initialStreamUrl)
-            .ifEmpty { StreamSidecarSubtitles.forUrl(currentStreamUrl) }
+            .ifEmpty { StreamSidecarSubtitles.forUrl(rawUrl) }
     }
+
 
     /** URL opened from the reuse-last-link cache; it is refetched after a playback error even without a token. */
     internal var linkCacheSourceUrl: String? = currentStreamUrl.takeIf {

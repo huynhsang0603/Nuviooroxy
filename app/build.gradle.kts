@@ -311,6 +311,28 @@ android {
         }
     }
 
+    packaging {
+        jniLibs {
+            excludes += listOf(
+                "**/libmpv.so",
+                "**/libavcodec.so",
+                "**/libavformat.so",
+                "**/libavutil.so",
+                "**/libswresample.so",
+                "**/libswscale.so",
+                "**/libass.so",
+                "**/libfreetype.so",
+                "**/libfribidi.so",
+                "**/libharfbuzz.so",
+                "**/libtorrent4j.so",
+                "**/libdovi.so",
+                "**/libsherpa-onnx*.so",
+                "**/libonnxruntime.so"
+            )
+        }
+    }
+
+    
     bundle {
         language {
             // Keep all string resources in the

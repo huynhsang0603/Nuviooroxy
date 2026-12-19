@@ -476,7 +476,7 @@ val downloadAudioSyncRuntime by tasks.registering {
 }
 
 dependencies {
-    implementation(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
+    //implementation(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     val composeBom = platform("androidx.compose:compose-bom:2026.05.01")
 
@@ -649,6 +649,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
-extra["usenetSdkDirectory"] = android.sdkDirectory.absolutePath
-extra["usenetNdkVersion"] = android.ndkVersion
-apply(from = rootProject.file("native/usenet/android.gradle.kts"))
+//extra["usenetSdkDirectory"] = android.sdkDirectory.absolutePath
+//extra["usenetNdkVersion"] = android.ndkVersion
+//apply(from = rootProject.file("native/usenet/android.gradle.kts"))

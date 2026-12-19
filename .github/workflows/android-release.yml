@@ -10,14 +10,15 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          submodules: false
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-          submodules: false
-      
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -30,11 +31,11 @@ jobs:
           CI_USE_DEBUG_SIGNING: "true"
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleFullRelease -x lint --stacktrace
+          ./gradlew :app:assemblePlaystoreRelease -x lint --stacktrace
 
       - name: Tải về file APK
         uses: actions/upload-artifact@v4
         with:
-          name: NuvioTV-Lite-MultiThread
-          path: app/build/outputs/apk/full/release/*.apk
+          name: NuvioTV-Lite-30MB
+          path: app/build/outputs/apk/playstore/release/*.apk
           if-no-files-found: error

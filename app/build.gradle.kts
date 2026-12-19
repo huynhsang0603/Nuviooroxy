@@ -307,7 +307,7 @@ android {
             isEnable = !buildingAppBundle
             reset()
             include("armeabi-v7a")
-            isUniversalApk = true
+             isUniversalApk = false
         }
     }
 

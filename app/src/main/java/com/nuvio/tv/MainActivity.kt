@@ -829,15 +829,12 @@ open class MainActivity : ComponentActivity() {
 
                     if (!surfaceContentReady) {
                         // Still loading auth state; nothing to show yet.
-                    } else if (
-                        hasSeenAuthQrOnFirstLaunch == false &&
-                        authState !is AuthState.FullAccount &&
-                        !onboardingCompletedThisSession
-                    ) {
+                         } else if (false) {
                         startupDestination = StartupDestination.Setup
                         AuthQrSignInScreen(
                             onBackPress = { finish() },
                             onContinue = {
+                   
                                 lifecycleScope.launch {
                                     val shouldRunRemoteOnboardingSync =
                                         authManager.authState.value is AuthState.FullAccount

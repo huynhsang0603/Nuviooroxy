@@ -210,14 +210,23 @@ fun SettingsScreen(
 
     val isEssentialMode = loadedExperienceMode == ExperienceMode.ESSENTIAL
 
-    val visibleCategories = remember(isPrimaryProfileActive, isEssentialMode, isWatchPartyAvailable) {
+       val visibleCategories = remember(isPrimaryProfileActive, isEssentialMode, isWatchPartyAvailable) {
         visibleSettingsCategories(
             isPrimaryProfile = isPrimaryProfileActive,
             isEssentialMode = isEssentialMode,
             isDebugBuild = BuildConfig.IS_DEBUG_BUILD,
             isWatchPartyAvailable = isWatchPartyAvailable
-        )
+        ).filterNot { category ->
+            category in setOf(
+                SettingsCategory.TRACKING,     // Ẩn Trakt, Simkl
+                SettingsCategory.INTEGRATION,  // Ẩn Usenet, Debrid, MDBList, AnimeSkip
+                SettingsCategory.WATCH_PARTY,  // Ẩn Xem chung
+                SettingsCategory.PROFILES,     // Ẩn Hồ sơ phụ
+                SettingsCategory.DEBUG         // Ẩn Debug
+            )
+        }
     }
+
     val visibleSections = visibleCategories.map { category -> settingsSectionSpec(category) }
 
     val isRtl = isRtlLayout()

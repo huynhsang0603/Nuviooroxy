@@ -16,7 +16,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-
+          submodules: false
+      
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 

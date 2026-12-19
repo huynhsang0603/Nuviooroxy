@@ -3,9 +3,13 @@ package com.nuvio.tv.ui.screens.player.audiosync.asr
 import java.io.File
 
 object SharedRecognizer {
-    fun isLoaded(): Boolean = false
+    val isLoaded: Boolean = false
 
-    fun acquire(modelDir: File, numThreads: Int = 2): SherpaSpeechToText {
+    fun acquire(
+        modelDir: File,
+        numThreads: Int = 2,
+        lowMemory: Boolean = false
+    ): SherpaSpeechToText {
         return SherpaSpeechToText(modelDir, numThreads)
     }
 

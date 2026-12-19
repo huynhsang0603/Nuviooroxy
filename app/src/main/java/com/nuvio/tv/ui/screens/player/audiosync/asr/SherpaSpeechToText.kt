@@ -10,13 +10,7 @@ class SherpaSpeechToText(
 
     val modelFormat: String = "none"
 
-    data class WordTimestamp(
-        val word: String,
-        val startSec: Double,
-        val endSec: Double
-    )
-
-    override fun transcribe(samples: FloatArray): List<WordTimestamp> = emptyList()
+    override fun transcribe(samples: FloatArray): List<Pair<Double, String>> = emptyList()
 
     override fun close() {}
 }

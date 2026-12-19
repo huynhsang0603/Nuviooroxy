@@ -311,26 +311,36 @@ android {
         }
     }
 
-    packaging {
+      packaging {
         jniLibs {
             excludes += listOf(
-                "**/libmpv.so",
-                "**/libavcodec.so",
-                "**/libavformat.so",
-                "**/libavutil.so",
-                "**/libswresample.so",
-                "**/libswscale.so",
-                "**/libass.so",
-                "**/libfreetype.so",
-                "**/libfribidi.so",
-                "**/libharfbuzz.so",
-                "**/libtorrent4j.so",
-                "**/libdovi.so",
-                "**/libsherpa-onnx*.so",
-                "**/libonnxruntime.so"
+                "lib/arm64-v8a/**",
+                "lib/x86/**",
+                "lib/x86_64/**",
+                "**/libmpv*.so",
+                "**/libffmpeg*.so",
+                "**/libav*.so",
+                "**/libsw*.so",
+                "**/libass*.so",
+                "**/libtorrent*.so",
+                "**/libdovi*.so",
+                "**/libsherpa*.so",
+                "**/libonnx*.so",
+                "**/libquickjs*.so",
+                "**/libc++_shared.so"
+            )
+        }
+        resources {
+            excludes += listOf(
+                "META-INF/**",
+                "assets/models/**",
+                "assets/fonts/**",
+                "**/*.onnx",
+                "**/*.bin"
             )
         }
     }
+
 
     
     bundle {

@@ -913,31 +913,31 @@ class PlayerRuntimeController(
     }
 
     //private fun observeTorrentSettings() {
-        scope.launch {
-            torrentSettings.settings.collect { settings ->
-                _uiState.update { it.copy(hideTorrentStats = settings.hideTorrentStats) }
-            }
-        }
-    }
+        //scope.launch {
+            //torrentSettings.settings.collect { settings ->
+               // _uiState.update { it.copy(hideTorrentStats = settings.hideTorrentStats) }
+           // }
+        //}
+    //}
 
    // private fun observeStreamBadgeSettings() {
-        scope.launch {
-            streamBadgeSettingsDataStore.settings.collect { settings ->
-                _uiState.update {
-                    it.copy(
-                        showFileSizeBadges = settings.showFileSizeBadges,
-                        showAddonLogo = settings.showAddonLogo,
-                        streamBadgePlacement = settings.badgePlacement,
-                        playerBadgeFilters = if (settings.showInPlayer) {
-                            StreamBadgeMatcher.compile(settings.rules.forPlayer(settings.playerBadgeSource))
-                        } else {
-                            emptyList()
-                        }
-                    )
-                }
-            }
-        }
-    }
+       // scope.launch {
+            //streamBadgeSettingsDataStore.settings.collect { settings ->
+                //_uiState.update {
+                    //it.copy(
+//showFileSizeBadges = settings.showFileSizeBadges,
+                        //showAddonLogo = settings.showAddonLogo,
+                        //streamBadgePlacement = settings.badgePlacement,
+                        //playerBadgeFilters = if (settings.showInPlayer) {
+                           // StreamBadgeMatcher.compile(settings.rules.forPlayer(settings.playerBadgeSource))
+                       // } else {
+                           // emptyList()
+                       // }
+                   // )
+                //}
+            //}
+        //}
+    //}
 
     fun onCleared() {
         playerSession.close()

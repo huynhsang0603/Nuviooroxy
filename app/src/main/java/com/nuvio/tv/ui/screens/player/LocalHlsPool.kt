@@ -9,17 +9,27 @@ import java.util.concurrent.*
 
 object LocalHlsPool {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val isLowRamDevice: Boolean by lazy {
+        val maxHeapMb = Runtime.getRuntime().maxMemory() / (1024 * 1024)
+        maxHeapMb <= 192L
+    }
+
     private val client = OkHttpClient.Builder()
         .dns(com.nuvio.tv.core.network.IPv4FirstDns())
-        .dispatcher(Dispatcher().apply { maxRequestsPerHost = 3 })
+        .dispatcher(Dispatcher().apply { maxRequestsPerHost = if (isLowRamDevice) 2 else 3 })
         .connectionPool(ConnectionPool(3, 30, TimeUnit.SECONDS))
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(4, TimeUnit.SECONDS)
+        .readTimeout(4, TimeUnit.SECONDS)
+        .callTimeout(6, TimeUnit.SECONDS)
         .build()
 
-    private val cache = object : LruCache<String, ByteArray>(6 * 1024 * 1024) {
+    private val cache = object : LruCache<String, ByteArray>(
+        if (isLowRamDevice) 5 * 1024 * 1024 else 10 * 1024 * 1024
+    ) {
         override fun sizeOf(k: String, v: ByteArray) = v.size
     }
+
     private val inflight = ConcurrentHashMap<String, CompletableDeferred<ByteArray?>>()
 
     private var srv: ServerSocket? = null
@@ -47,6 +57,21 @@ object LocalHlsPool {
         return port
     }
 
+       private fun isEveningPeak(): Boolean {
+        val cal = java.util.Calendar.getInstance()
+        val minutes = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+        return minutes >= 18 * 60 + 30 // Bật từ 18:30 đến 23:59
+    }
+
+    fun wrapUrl(m3u8Url: String, referer: String): String {
+        if (!isEveningPeak()) return m3u8Url
+        val localPort = ensureStarted()
+        val encU = URLEncoder.encode(m3u8Url, "UTF-8")
+        val encR = URLEncoder.encode(referer, "UTF-8")
+        return "http://127.0.0.1:$localPort/m3u8?u=$encU&r=$encR"
+    }
+
+    
     fun wrapUrl(m3u8Url: String, referer: String): String {
         val localPort = ensureStarted()
         val encU = URLEncoder.encode(m3u8Url, "UTF-8")
@@ -117,8 +142,7 @@ object LocalHlsPool {
         }
 
         if (segmentUrls.isNotEmpty()) {
-            prefetchList(segmentUrls.take(2), referer)
-        }
+            prefetchList(segmentUrls.take(if (isLowRamDevice) 1 else 2), referer)        }
 
         val outBytes = rewritten.toByteArray(Charsets.UTF_8)
         val header = "HTTP/1.1 200 OK\r\n" +
@@ -143,8 +167,14 @@ object LocalHlsPool {
         }
     }
 
-    private fun serveSegment(sock: Socket, segUrl: String, referer: String) {
-        prefetchNextByPattern(segUrl, 2, referer)
+        private fun serveSegment(sock: Socket, segUrl: String, referer: String) {
+        val isJump = cache.get(segUrl) == null && !inflight.containsKey(segUrl)
+        if (isJump) {
+            inflight.keys.filter { it != segUrl }.forEach { inflight.remove(it)?.cancel() }
+            client.dispatcher.cancelAll()
+        }
+        prefetchNextByPattern(segUrl, if (isLowRamDevice) 1 else 2, referer)
+
 
         val data = runBlocking { fetchOrJoin(segUrl, referer) }
         if (data == null) {
@@ -162,8 +192,20 @@ object LocalHlsPool {
         out.write(header.toByteArray(Charsets.UTF_8))
         out.write(data)
         out.flush()
+        cache.remove(segUrl)
     }
 
+private fun trimFakeHeader(buf: ByteArray): ByteArray {
+    if (buf.size < 376 || buf[0] == 0x47.toByte()) return buf
+    for (idx in 1 until minOf(buf.size - 188, 4096)) {
+        if (buf[idx] == 0x47.toByte() && buf[idx + 188] == 0x47.toByte()) {
+            return buf.copyOfRange(idx, buf.size)
+        }
+    }
+    return buf
+}
+
+        
     private fun prefetchNextByPattern(currentUrl: String, count: Int, referer: String) {
         val match = Regex("""(\d+)(\.(?:ts|png|jpg).*)$""", RegexOption.IGNORE_CASE).find(currentUrl) ?: return
         val numStr = match.groupValues[1]
@@ -220,6 +262,17 @@ object LocalHlsPool {
         }.toMap()
     }
 
+private fun cleanTsBytes(data: ByteArray): ByteArray {
+    if (data.size < 376 || data[0] == 0x47.toByte()) return data
+    for (pos in 1 until minOf(data.size - 188, 4096)) {
+        if (data[pos] == 0x47.toByte() && data[pos + 188] == 0x47.toByte()) {
+            return data.copyOfRange(pos, data.size)
+        }
+    }
+    return data
+}
+
+    
     private fun sendEmpty(sock: Socket, code: Int) {
         try {
             val resp = "HTTP/1.1 $code Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"

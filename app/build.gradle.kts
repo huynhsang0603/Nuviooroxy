@@ -648,7 +648,7 @@ dependencies {
     add("fullImplementation", libs.crypto.js)
     // QR code + local server for addon management
     implementation(libs.nanohttpd)
-    //implementation(libs.zxing.core)
+    implementation(libs.zxing.core)
 
 
     // Supabase

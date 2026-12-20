@@ -1,8 +1,8 @@
 package com.nuvio.tv.core.diagnostics
 
-import android.app.Application
-import com.nuvio.tv.data.local.SentrySettingsDataStore
+import okhttp3.Interceptor
+import okhttp3.Response
 
-object SentryInitializer {
-    fun start(application: Application, settings: SentrySettingsDataStore) {}
+class SentryNetworkBreadcrumbInterceptor : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response = chain.proceed(chain.request())
 }

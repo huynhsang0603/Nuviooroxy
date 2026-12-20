@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.sentry.android.gradle)
+    //alias(libs.plugins.sentry.android.gradle)
 }
 
 import com.android.build.gradle.internal.tasks.CompileArtProfileTask
@@ -313,6 +313,7 @@ android {
 
       packaging {
         jniLibs {
+            useLegacyPackaging = true
             excludes += listOf(
                 "lib/arm64-v8a/**",
                 "lib/x86/**",
@@ -327,7 +328,7 @@ android {
                 "**/libsherpa*.so",
                 "**/libonnx*.so",
                 "**/libquickjs*.so",
-                "**/libc++_shared.so"
+                
             )
         }
         resources {
@@ -370,19 +371,19 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs("src/main/jniLibs")
-            jniLibs.srcDir(layout.buildDirectory.dir("generated/usenet/jniLibs"))
-            assets.srcDir(rootProject.file("native/usenet/licenses"))
+            //jniLibs.srcDir(layout.buildDirectory.dir("generated/usenet/jniLibs"))
+            //assets.srcDir(rootProject.file("native/usenet/licenses"))
         }
     }
 
-    packaging {
-        jniLibs {
-            useLegacyPackaging = true
-            keepDebugSymbols += "**/libnuvio_usenet.so"
+   // packaging {
+        //jniLibs {
+            //useLegacyPackaging = true
+            //keepDebugSymbols += "**/libnuvio_usenet.so"
             // Audio Sync uses the JNI API; these unused native APIs duplicate runtime code.
             excludes += listOf("lib/*/libsherpa-onnx-c-api.so", "lib/*/libsherpa-onnx-cxx-api.so")
             // Keep one consistent native set across dependencies.
-            pickFirsts += listOf(
+            //pickFirsts += listOf(
                 "lib/*/libc++_shared.so",
                 "lib/*/libavcodec.so",
                 "lib/*/libavdevice.so",
@@ -456,7 +457,7 @@ baselineProfile {
     }
 }
 
-sentry {
+//sentry {
     includeProguardMapping.set(true)
     autoUploadProguardMapping.set(sentryMappingUploadEnabled)
     uploadNativeSymbols.set(false)
@@ -602,23 +603,23 @@ dependencies {
     implementation(libs.media3.ui)
 
     // Local decoder AARs (AV1, IAMF, MPEG-H)
-    implementation(files(
-        "libs/lib-decoder-av1-release.aar",
-        "libs/lib-decoder-mpegh-release.aar"
-    ))
-    add("fullImplementation", files("libs/lib-decoder-iamf-release.aar"))
+    //implementation(files(
+       // "libs/lib-decoder-av1-release.aar",
+       // "libs/lib-decoder-mpegh-release.aar"
+    //))
+    //add("fullImplementation", files("libs/lib-decoder-iamf-release.aar"))
     implementation(files("libs/lib-nuvio-engine-android-0.1.9.aar"))
-    if (useLocalFfmpegDecoder) {
-        implementation(project(":ffmpeg-decoder-downmix"))
-    } else {
-        implementation(files("libs/lib-decoder-ffmpeg-release.aar"))
-    }
+    //if (useLocalFfmpegDecoder) {
+       // implementation(project(":ffmpeg-decoder-downmix"))
+    //} else {
+       // implementation(files("libs/lib-decoder-ffmpeg-release.aar"))
+    //}
 
     // libass - atlas-based subtitle rendering (from NuvioMedia/nuvio-libass)
     implementation(files("libs/nuvio-libass-release.aar"))
     // Local nextlib-mediainfo fork (static FFmpeg; no libav*.so in final AAR)
-    implementation(files("libs/nextlib-mediainfo-local.aar"))
-    implementation("io.github.abdallahmehiz:mpv-android-lib:0.2.2")
+    //implementation(files("libs/nextlib-mediainfo-local.aar"))
+    //implementation("io.github.abdallahmehiz:mpv-android-lib:0.2.2")
     implementation("dev.chrisbanes.haze:haze-android:1.7.2") {
         exclude(group = "org.jetbrains.compose.ui")
         exclude(group = "org.jetbrains.compose.foundation")
@@ -656,7 +657,7 @@ dependencies {
     implementation(libs.supabase.storage)
     implementation(libs.supabase.realtime)
     implementation(libs.ktor.client.okhttp)
-    implementation(libs.sentry.android)
+    //implementation(libs.sentry.android)
 
     // Kotlinx Serialization
     implementation(libs.kotlinx.serialization.json)

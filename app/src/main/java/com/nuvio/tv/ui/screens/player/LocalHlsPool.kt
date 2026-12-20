@@ -10,14 +10,14 @@ import java.util.concurrent.*
 object LocalHlsPool {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val client = OkHttpClient.Builder()
-    .dns(com.nuvio.tv.core.network.IPv4FirstDns())
-    .dispatcher(Dispatcher().apply { maxRequestsPerHost = 4 })
-    .connectionPool(ConnectionPool(4, 30, TimeUnit.SECONDS))
-    .connectTimeout(8, TimeUnit.SECONDS)
-    .readTimeout(12, TimeUnit.SECONDS)
-    .build()
+        .dns(com.nuvio.tv.core.network.IPv4FirstDns())
+        .dispatcher(Dispatcher().apply { maxRequestsPerHost = 3 })
+        .connectionPool(ConnectionPool(3, 30, TimeUnit.SECONDS))
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(12, TimeUnit.SECONDS)
+        .build()
 
-    private val cache = object : LruCache<String, ByteArray>(8 * 1024 * 1024) {
+    private val cache = object : LruCache<String, ByteArray>(6 * 1024 * 1024) {
         override fun sizeOf(k: String, v: ByteArray) = v.size
     }
     private val inflight = ConcurrentHashMap<String, CompletableDeferred<ByteArray?>>()
@@ -52,6 +52,12 @@ object LocalHlsPool {
         val encU = URLEncoder.encode(m3u8Url, "UTF-8")
         val encR = URLEncoder.encode(referer, "UTF-8")
         return "http://127.0.0.1:$localPort/m3u8?u=$encU&r=$encR"
+    }
+
+    fun clear() {
+        inflight.values.forEach { it.cancel() }
+        inflight.clear()
+        cache.evictAll()
     }
 
     private fun handleClient(sock: Socket) {
@@ -110,7 +116,6 @@ object LocalHlsPool {
             }
         }
 
-        // Mở ngay 3 luồng tải trước 3 phân đoạn đầu tiên (tối ưu RAM cho TV)
         if (segmentUrls.isNotEmpty()) {
             prefetchList(segmentUrls.take(2), referer)
         }
@@ -128,26 +133,20 @@ object LocalHlsPool {
     }
 
     private suspend fun fetchOrJoin(target: String, ref: String): ByteArray? {
-    cache.get(target)?.let { return it }
-    val promise = CompletableDeferred<ByteArray?>()
-    inflight.putIfAbsent(target, promise)?.let { return it.await() }
-    return try {
-        fetchBytes(target, ref)?.also { cache.put(target, it) }.also { promise.complete(it) }
-    } finally { inflight.remove(target) }
-}
+        cache.get(target)?.let { return it }
+        val promise = CompletableDeferred<ByteArray?>()
+        inflight.putIfAbsent(target, promise)?.let { return it.await() }
+        return try {
+            fetchBytes(target, ref)?.also { cache.put(target, it) }.also { promise.complete(it) }
+        } finally {
+            inflight.remove(target)
+        }
+    }
 
     private fun serveSegment(sock: Socket, segUrl: String, referer: String) {
-        // Tải ngầm 3 mảnh kế tiếp song song
         prefetchNextByPattern(segUrl, 2, referer)
 
-        var data = cache.get(segUrl)
-        if (data == null) {
-            data = fetchBytes(segUrl, referer)
-            if (data != null) {
-                cache.put(segUrl, data)
-            }
-        }
-
+        val data = runBlocking { fetchOrJoin(segUrl, referer) }
         if (data == null) {
             sendEmpty(sock, 502)
             return
@@ -179,7 +178,7 @@ object LocalHlsPool {
         prefetchList(nextUrls, referer)
     }
 
-       private fun prefetchList(urls: List<String>, referer: String) {
+    private fun prefetchList(urls: List<String>, referer: String) {
         for (url in urls) {
             if (cache.get(url) != null || inflight.containsKey(url)) continue
             scope.launch {
@@ -188,27 +187,26 @@ object LocalHlsPool {
         }
     }
 
-
-   private fun fetchBytes(url: String, referer: String): ByteArray? {
-    val origin = Regex("https?://[^/]+").find(referer)?.value ?: "https://vsmov.com"
-    repeat(2) { attempt ->
-        try {
-            val req = Request.Builder()
-                .url(url)
-                .header("User-Agent", UA)
-                .header("Accept", "*/*")
-                .header("Origin", origin)
-                .header("Referer", if (referer.endsWith("/")) referer else "$referer/")
-                .build()
-            client.newCall(req).execute().use { res ->
-                if (res.isSuccessful) return res.body?.bytes()
+    private fun fetchBytes(url: String, referer: String): ByteArray? {
+        val origin = Regex("https?://[^/]+").find(referer)?.value ?: "https://vsmov.com"
+        repeat(2) { attempt ->
+            try {
+                val req = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", UA)
+                    .header("Accept", "*/*")
+                    .header("Origin", origin)
+                    .header("Referer", if (referer.endsWith("/")) referer else "$referer/")
+                    .build()
+                client.newCall(req).execute().use { res ->
+                    if (res.isSuccessful) return res.body?.bytes()
+                }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) { }
-        if (attempt == 0) Thread.sleep(300L)
+            if (attempt == 0) Thread.sleep(300L)
+        }
+        return null
     }
-    return null
-}
-
 
     private fun parseQuery(query: String): Map<String, String> {
         if (query.isEmpty()) return emptyMap()

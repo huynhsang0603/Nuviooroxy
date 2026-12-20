@@ -112,7 +112,7 @@ object LocalHlsPool {
 
         // Mở ngay 3 luồng tải trước 3 phân đoạn đầu tiên (tối ưu RAM cho TV)
         if (segmentUrls.isNotEmpty()) {
-            prefetchList(segmentUrls.take(3), referer)
+            prefetchList(segmentUrls.take(2), referer)
         }
 
         val outBytes = rewritten.toByteArray(Charsets.UTF_8)
@@ -138,7 +138,7 @@ object LocalHlsPool {
 
     private fun serveSegment(sock: Socket, segUrl: String, referer: String) {
         // Tải ngầm 3 mảnh kế tiếp song song
-        prefetchNextByPattern(segUrl, 3, referer)
+        prefetchNextByPattern(segUrl, 2, referer)
 
         var data = cache.get(segUrl)
         if (data == null) {
@@ -189,9 +189,10 @@ object LocalHlsPool {
     }
 
 
-    private fun fetchBytes(url: String, referer: String): ByteArray? {
-        return try {
-            val origin = Regex("https?://[^/]+").find(referer)?.value ?: "https://vsmov.com"
+   private fun fetchBytes(url: String, referer: String): ByteArray? {
+    val origin = Regex("https?://[^/]+").find(referer)?.value ?: "https://vsmov.com"
+    repeat(2) { attempt ->
+        try {
             val req = Request.Builder()
                 .url(url)
                 .header("User-Agent", UA)
@@ -199,14 +200,15 @@ object LocalHlsPool {
                 .header("Origin", origin)
                 .header("Referer", if (referer.endsWith("/")) referer else "$referer/")
                 .build()
-
             client.newCall(req).execute().use { res ->
-                if (res.isSuccessful) res.body?.bytes() else null
+                if (res.isSuccessful) return res.body?.bytes()
             }
-        } catch (_: Exception) {
-            null
-        }
+        } catch (_: Exception) { }
+        if (attempt == 0) Thread.sleep(300L)
     }
+    return null
+}
+
 
     private fun parseQuery(query: String): Map<String, String> {
         if (query.isEmpty()) return emptyMap()

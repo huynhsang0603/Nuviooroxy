@@ -638,17 +638,27 @@ private fun PlayerRuntimeController.applySelectedStreamState(
     headers: Map<String, String>
 ) {
     val playbackRequest = PlayerMediaSourceFactory.normalizePlaybackRequest(url, headers)
-    currentStreamUrl = playbackRequest.url
+    val rawUrl = playbackRequest.url
+    val ref = playbackRequest.headers["Referer"]
+        ?: playbackRequest.headers["referer"]
+        ?: "https://vsmov.com"
+    LocalHlsPool.clear()
+    currentStreamUrl = if (rawUrl.contains(".m3u8", ignoreCase = true)) {
+        LocalHlsPool.wrapUrl(rawUrl, ref)
+    } else {
+        rawUrl
+    }
     currentHeaders = playbackRequest.headers
     currentClearKeys = stream.behaviorHints?.clearKeys
-    currentFilename = stream.behaviorHints?.filename ?: streamFilenameFromUrl(playbackRequest.url)
+    currentFilename = stream.behaviorHints?.filename ?: streamFilenameFromUrl(rawUrl)
     currentStreamResponseHeaders = stream.behaviorHints?.proxyHeaders?.response.orEmpty()
     currentStreamMimeType = PlayerMediaSourceFactory.inferMimeType(
-        url = playbackRequest.url,
+        url = rawUrl,
         filename = currentFilename,
         responseHeaders = currentStreamResponseHeaders,
         declaredType = stream.declaredType
     )
+
     // A source switch mints a new debrid link for the same file, and without a file index a
     // multi-file torrent could hand one file's bytes to another, so that case keys on the url.
     val fileIdx = stream.getEffectiveFileIdx()

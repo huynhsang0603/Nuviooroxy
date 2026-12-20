@@ -179,21 +179,15 @@ object LocalHlsPool {
         prefetchList(nextUrls, referer)
     }
 
-    private fun prefetchList(urls: List<String>, referer: String) {
+       private fun prefetchList(urls: List<String>, referer: String) {
         for (url in urls) {
-            if (cache.get(url) != null || !pending.add(url)) continue
+            if (cache.get(url) != null || inflight.containsKey(url)) continue
             scope.launch {
-                try {
-                    val data = fetchBytes(url, referer)
-                    if (data != null) {
-                        cache.put(url, data)
-                    }
-                } finally {
-                    pending.remove(url)
-                }
+                fetchOrJoin(url, referer)
             }
         }
     }
+
 
     private fun fetchBytes(url: String, referer: String): ByteArray? {
         return try {

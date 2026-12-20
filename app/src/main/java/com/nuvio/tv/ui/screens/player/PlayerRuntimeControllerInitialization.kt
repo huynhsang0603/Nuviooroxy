@@ -625,8 +625,10 @@ internal fun PlayerRuntimeController.initializePlayer(
                             "(1.5s back buffer, no VOD cache) host=${url.safeHost()}"
                 )
                 DefaultLoadControl.Builder()
-                    .setBackBuffer(1_500, /* retainBackBufferFromKeyframe = */ true)
-                    .build()
+    .setBufferDurationsMs(12_000, 25_000, 1_200, 2_500)
+    .setBackBuffer(1_500, true)
+    .build()
+
             }
             _loadControl = loadControl
 

@@ -612,7 +612,7 @@ dependencies {
     //if (useLocalFfmpegDecoder) {
        // implementation(project(":ffmpeg-decoder-downmix"))
     //} else {
-       // implementation(files("libs/lib-decoder-ffmpeg-release.aar"))
+       implementation(files("libs/lib-decoder-ffmpeg-release.aar"))
     //}
 
     // libass - atlas-based subtitle rendering (from NuvioMedia/nuvio-libass)

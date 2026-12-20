@@ -384,17 +384,17 @@ android {
             excludes += listOf("lib/*/libsherpa-onnx-c-api.so", "lib/*/libsherpa-onnx-cxx-api.so")
             // Keep one consistent native set across dependencies.
             //pickFirsts += listOf(
-                "lib/*/libc++_shared.so",
-                "lib/*/libavcodec.so",
-                "lib/*/libavdevice.so",
-                "lib/*/libavfilter.so",
-                "lib/*/libavformat.so",
-                "lib/*/libavutil.so",
-                "lib/*/libswscale.so",
-                "lib/*/libswresample.so"
-            )
-        }
-    }
+               // "lib/*/libc++_shared.so",
+                //"lib/*/libavcodec.so",
+               // "lib/*/libavdevice.so",
+               // "lib/*/libavfilter.so",
+               // "lib/*/libavformat.so",
+               // "lib/*/libavutil.so",
+               // "lib/*/libswscale.so",
+               // "lib/*/libswresample.so"
+           // )
+       // }
+   // }
 
     testOptions {
         unitTests.isReturnDefaultValues = true
@@ -458,26 +458,26 @@ baselineProfile {
 }
 
 //sentry {
-    includeProguardMapping.set(true)
-    autoUploadProguardMapping.set(sentryMappingUploadEnabled)
-    uploadNativeSymbols.set(false)
-    autoUploadNativeSymbols.set(false)
-    includeNativeSources.set(false)
-    includeSourceContext.set(false)
-    autoUploadSourceContext.set(false)
-    includeDependenciesReport.set(false)
-    telemetry.set(false)
-    sentryAuthToken?.let(authToken::set)
-    sentryOrg?.let(org::set)
-    sentryProject?.let(projectName::set)
-    ignoredBuildTypes.set(setOf("debug"))
-    autoInstallation {
-        enabled.set(false)
-    }
-    tracingInstrumentation {
-        enabled.set(false)
-    }
-}
+    //includeProguardMapping.set(true)
+    //autoUploadProguardMapping.set(sentryMappingUploadEnabled)
+    //uploadNativeSymbols.set(false)
+    //autoUploadNativeSymbols.set(false)
+    //includeNativeSources.set(false)
+    //includeSourceContext.set(false)
+    //autoUploadSourceContext.set(false)
+   //includeDependenciesReport.set(false)
+    //telemetry.set(false)
+    //sentryAuthToken?.let(authToken::set)
+    //sentryOrg?.let(org::set)
+    //sentryProject?.let(projectName::set)
+    //ignoredBuildTypes.set(setOf("debug"))
+    //autoInstallation {
+        //enabled.set(false)
+    //}
+    //tracingInstrumentation {
+       // enabled.set(false)
+   // }
+// }
 
 // Same pinned speech runtime as Reshaped tester. Download only during a build, never at
 // configuration time, and verify the upstream release before adding it to the classpath.

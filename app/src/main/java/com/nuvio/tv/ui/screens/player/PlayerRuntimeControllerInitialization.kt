@@ -810,13 +810,19 @@ internal fun PlayerRuntimeController.initializePlayer(
                         selectionParams
                     )
                 }
-            }.apply {
-                setParameters(buildUponParameters().setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true))
+                       }.apply {
+                setParameters(
+                    buildUponParameters()
+                        .setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true)
+                        .setForceHighestSupportedBitrate(true)
+                )
+
                 if (tunnelingActive && !safeAudioModeEnabled) {
                     setParameters(buildUponParameters().setTunnelingEnabled(true))
                 } else if (safeAudioModeEnabled) {
                     setParameters(buildUponParameters().setTunnelingEnabled(false).setConstrainAudioChannelCountToDeviceCapabilities(true))
                 }
+
                 if (audioDisabledForStream) {
                     setParameters(buildUponParameters().setDisabledTrackTypes(setOf(C.TRACK_TYPE_AUDIO)))
                 }

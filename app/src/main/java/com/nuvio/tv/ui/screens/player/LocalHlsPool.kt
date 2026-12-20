@@ -72,12 +72,7 @@ object LocalHlsPool {
     }
 
     
-    fun wrapUrl(m3u8Url: String, referer: String): String {
-        val localPort = ensureStarted()
-        val encU = URLEncoder.encode(m3u8Url, "UTF-8")
-        val encR = URLEncoder.encode(referer, "UTF-8")
-        return "http://127.0.0.1:$localPort/m3u8?u=$encU&r=$encR"
-    }
+   
 
     fun clear() {
         inflight.values.forEach { it.cancel() }
@@ -195,15 +190,15 @@ object LocalHlsPool {
         cache.remove(segUrl)
     }
 
-private fun trimFakeHeader(buf: ByteArray): ByteArray {
-    if (buf.size < 376 || buf[0] == 0x47.toByte()) return buf
-    for (idx in 1 until minOf(buf.size - 188, 4096)) {
-        if (buf[idx] == 0x47.toByte() && buf[idx + 188] == 0x47.toByte()) {
-            return buf.copyOfRange(idx, buf.size)
-        }
-    }
-    return buf
-}
+//private fun trimFakeHeader(buf: ByteArray): ByteArray {
+    //if (buf.size < 376 || buf[0] == 0x47.toByte()) return buf
+    //for (idx in 1 until minOf(buf.size - 188, 4096)) {
+        //if (buf[idx] == 0x47.toByte() && buf[idx + 188] == 0x47.toByte()) {
+            //return buf.copyOfRange(idx, buf.size)
+        //}
+   // }
+   // return buf
+//}
 
         
     private fun prefetchNextByPattern(currentUrl: String, count: Int, referer: String) {
@@ -241,7 +236,11 @@ private fun trimFakeHeader(buf: ByteArray): ByteArray {
                     .header("Referer", if (referer.endsWith("/")) referer else "$referer/")
                     .build()
                 client.newCall(req).execute().use { res ->
-                    if (res.isSuccessful) return res.body?.bytes()
+                    if (res.isSuccessful) {
+    val raw = res.body?.bytes() ?: return null
+    return if (url.contains(".m3u8", ignoreCase = true)) raw else cleanTsBytes(raw)
+}
+
                 }
             } catch (_: Exception) {
             }

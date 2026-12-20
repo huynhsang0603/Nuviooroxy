@@ -125,8 +125,8 @@ class PlayerRuntimeController(
         internal const val TAG = "PlayerViewModel"
         internal const val SWITCH_TRACE_TAG = "SwitchTrace"
         internal const val SWITCH_TRACE_ENABLED = false
-        internal const val TRACK_FRAME_RATE_GRACE_MS = 1500L
-        internal const val FIRST_FRAME_TIMEOUT_MS = 12_000L
+        internal const val TRACK_FRAME_RATE_GRACE_MS = 8000L
+        internal const val FIRST_FRAME_TIMEOUT_MS = 10 000L
         // Stall watchdog: re-seeks past the buffered edge if bufferedPosition stops
         // advancing during STATE_BUFFERING. Fires before OkHttp's readTimeout.
         internal const val STALL_WATCHDOG_THRESHOLD_MS = 15_000L
@@ -884,8 +884,8 @@ class PlayerRuntimeController(
         observeBlurUnwatchedEpisodes()
         observeEpisodeOptionsOverlayStyle()
         observeEpisodeWatchProgress()
-        observeTorrentSettings()
-        observeStreamBadgeSettings()
+        //observeTorrentSettings()
+        //observeStreamBadgeSettings()
         observeDeviceLocalAspectMode()
         observeDeviceLocalTransparentLetterbox()
         observeDeviceLocalTunneledSurfaceFill()
@@ -912,7 +912,7 @@ class PlayerRuntimeController(
         }
     }
 
-    private fun observeTorrentSettings() {
+    //private fun observeTorrentSettings() {
         scope.launch {
             torrentSettings.settings.collect { settings ->
                 _uiState.update { it.copy(hideTorrentStats = settings.hideTorrentStats) }
@@ -920,7 +920,7 @@ class PlayerRuntimeController(
         }
     }
 
-    private fun observeStreamBadgeSettings() {
+   // private fun observeStreamBadgeSettings() {
         scope.launch {
             streamBadgeSettingsDataStore.settings.collect { settings ->
                 _uiState.update {
@@ -943,10 +943,10 @@ class PlayerRuntimeController(
         playerSession.close()
         stopServerPlayback()
         cancelStreamFallback()
-        com.nuvio.tv.core.usenet.UsenetSidecar.peek()?.release(currentStreamUrl)
+        //com.nuvio.tv.core.usenet.UsenetSidecar.peek()?.release(currentStreamUrl)
         releasePlayer()
         stopTorrentStream()
-        torrentService.shutdown()
+        //torrentService.shutdown()
         startupLoadingReportJob?.cancel()
         vodTelemetryJob?.cancel()
         mediaSourceFactory.shutdown()

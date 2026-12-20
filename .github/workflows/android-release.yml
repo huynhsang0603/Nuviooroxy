@@ -31,11 +31,11 @@ jobs:
           CI_USE_DEBUG_SIGNING: "true"
         run: |
           chmod +x gradlew
-          ./gradlew :app:assemblePlaystoreRelease -x lint --stacktrace
+          ./gradlew :app:assembleFullRelease -x lint --stacktrace
 
       - name: Tải về file APK
         uses: actions/upload-artifact@v4
         with:
           name: NuvioTV-Lite-30MB
-          path: app/build/outputs/apk/playstore/release/*.apk
+          path: app/build/outputs/apk/full/release/*.apk
           if-no-files-found: error

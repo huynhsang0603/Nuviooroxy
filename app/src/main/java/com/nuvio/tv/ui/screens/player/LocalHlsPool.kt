@@ -10,13 +10,18 @@ import java.util.concurrent.*
 object LocalHlsPool {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val client = OkHttpClient.Builder()
-        .dispatcher(Dispatcher().apply { maxRequestsPerHost = 4 })
-        .connectionPool(ConnectionPool(4, 30, TimeUnit.SECONDS))
-        .build()
+    .dns(com.nuvio.tv.core.network.IPv4FirstDns())
+    .dispatcher(Dispatcher().apply { maxRequestsPerHost = 4 })
+    .connectionPool(ConnectionPool(4, 30, TimeUnit.SECONDS))
+    .connectTimeout(8, TimeUnit.SECONDS)
+    .readTimeout(12, TimeUnit.SECONDS)
+    .build()
+
     private val cache = object : LruCache<String, ByteArray>(8 * 1024 * 1024) {
         override fun sizeOf(k: String, v: ByteArray) = v.size
     }
-    private val pending = ConcurrentHashMap.newKeySet<String>()
+    private val inflight = ConcurrentHashMap<String, CompletableDeferred<ByteArray?>>()
+
     private var srv: ServerSocket? = null
     private var port = 0
     private const val UA =
@@ -121,6 +126,15 @@ object LocalHlsPool {
         out.write(outBytes)
         out.flush()
     }
+
+    private suspend fun fetchOrJoin(target: String, ref: String): ByteArray? {
+    cache.get(target)?.let { return it }
+    val promise = CompletableDeferred<ByteArray?>()
+    inflight.putIfAbsent(target, promise)?.let { return it.await() }
+    return try {
+        fetchBytes(target, ref)?.also { cache.put(target, it) }.also { promise.complete(it) }
+    } finally { inflight.remove(target) }
+}
 
     private fun serveSegment(sock: Socket, segUrl: String, referer: String) {
         // Tải ngầm 3 mảnh kế tiếp song song
